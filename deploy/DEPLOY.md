@@ -72,3 +72,16 @@ cd ~/crawler-api/wayfair && git checkout af62a97~1 -- private/admin.html
 - 验证码登录（ruyijs）很占 CPU/内存（会起 Firefox 引擎子进程）——2C2G 机器上别并发多个登录。
 - Gunicorn 2 workers × 4 threads，`--timeout 900`；`daily/farm-exp/online` 等请求可能跑几分钟。
 - vaeplus 的 `/api/*` 全部要 wf_admin_session；没登录 → 401 / 页面 302 到 /wtrinfo/admin。
+
+## Linux 上 ruyijs 的两个坑（都已在代码/主机里处理）
+
+1. ruyijs 的 Necko 在 Linux 要用 wheel 自带的 python：
+   `.../site-packages/ruyijs/_runtime/vendor/necko-derived/python/bin/python3`
+   （它不是普通 venv 的 python；不设置会出现 `No module named ruyijs_necko` → `Necko request failed`）。
+   `ruyi_login.setup_necko()` 现在在 Linux 上会自动找这个 bundled python 并设 `RUYIJS_NECKO_PYTHON`；
+   macOS 仍用原来的 wrapper。
+2. 要装系统字体，否则 ruyijs 做文字测量会抛
+   `TypeError: Element text geometry exceeds supported font resources`
+   → 阿里云上执行过：`apt-get install -y fontconfig fonts-noto-cjk fonts-dejavu-core`
+   （还需 fc-list 看得到中文字体）。
+   最后 `solve_ticket()` 在阿里云实跑成功（拿到 ticket → 登录 API 200）。
