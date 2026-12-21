@@ -1,0 +1,7 @@
+flask
+gunicorn
+ddddocr
+ruyijs
+pillow
+numpy
+websocket-client

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vae+ 账号管理</title>
+<style>
+  :root{--bg:#f5f7fb;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--green:#16a34a;--red:#dc2626;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+  header{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  header h1{font-size:22px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  header a{margin-left:auto;color:var(--blue);text-decoration:none;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card h2{font-size:15px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+  td small{color:var(--muted)}
+  .ops{display:flex;flex-wrap:wrap;gap:5px}
+  button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;color:var(--ink)}
+  button:hover{border-color:#cbd5e1}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.sm{padding:4px 8px;font-size:12px}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=password],input[type=number],textarea{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-family:inherit}
+  textarea{width:100%;min-height:84px}
+  .log{background:#0f172a;color:#cbd5e1;border-radius:10px;padding:12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;max-height:280px;overflow:auto;white-space:pre-wrap}
+  .badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;background:#eef2ff;color:#3730a3}
+  .badge.ok{background:#dcfce7;color:#166534}
+  .badge.warn{background:#fef3c7;color:#92400e}
+  .muted{color:var(--muted);font-size:12px}
+  .spinner{display:inline-block;width:12px;height:12px;border:2px solid #cbd5e1;border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-1px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(max-width:800px){.ops{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Vae+ 账号管理</h1>
+      <div class="sub">许嵩官方 App · 自动登录 / 签到 / 任务 / 公开互动</div>
+    </div>
+    <a href="/wtrinfo/admin">← 返回 InstantData 控制台</a>
+  </header>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">账号列表</h2>
+      <div class="row">
+        <button id="btn-refresh-all" onclick="loadAccounts()">刷新列表</button>
+        <button id="btn-status-all" onclick="refreshAllStatus()">刷新全部状态</button>
+        <button onclick="forAll('sign')">全部签到</button>
+        <button onclick="forAll('claim')">全部领奖</button>
+        <button onclick="forAll('daily')">全部每日任务</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;margin-top:8px">
+      <table>
+        <thead><tr>
+          <th>手机号 / userId</th><th>昵称</th><th>等级 / 经验</th><th>签到</th><th>任务</th><th style="min-width:430px">操作</th>
+        </tr></thead>
+        <tbody id="acc-body"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>添加账号（自动登录）</h2>
+    <div class="row">
+      <input id="add-phone" type="text" placeholder="手机号 187xxxxxxxx" autocomplete="off">
+      <input id="add-pass" type="password" placeholder="密码" autocomplete="off">
+      <button class="primary" id="btn-add" onclick="addAccount()">添加并登录</button>
+      <span class="muted">会走 ruyijs 过腾讯验证码，约 10~30 秒</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>批量登录</h2>
+    <textarea id="batch-text" placeholder="每行一条：手机号,密码&#10;18789641009,123qwe&#10;13800000000,abcdef"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="btn-batch" onclick="batchLogin()">开始批量登录</button>
+      <span class="muted">逐个过验证码，一个账号约 10~30 秒，请保持页面打开</span>
+    </div>
+    <ul id="batch-progress" class="muted" style="padding-left:18px"></ul>
+  </div>
+
+  <div class="card">
+    <h2>操作日志</h2>
+    <div id="log" class="log"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let accounts = [];
+let statusMap = {};
+
+function log(msg, err) {
+  const line = document.createElement('div');
+  line.style.color = err ? '#fca5a5' : '#cbd5e1';
+  line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  $('log').appendChild(line);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({credentials: 'same-origin'}, opts || {}));
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (r.status === 401) {
+    log('管理后台会话失效，跳转登录…', true);
+    setTimeout(() => { location.href = '/wtrinfo/admin'; }, 600);
+    throw new Error('未登录');
+  }
+  if (!r.ok || data.ok === false) {
+    const msg = data.errMsg || data.error || data.detail || ('请求失败 ' + r.status);
+    const e = new Error(msg); e.kind = data.kind; throw e;
+  }
+  return data;
+}
+
+function renderAccounts() {
+  const tb = $('acc-body');
+  if (!accounts.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">还没有账号，下面添加一个吧</td></tr>'; return; }
+  tb.innerHTML = accounts.map(a => {
+    const s = statusMap[a.phone] || null;
+    const lv = s ? (s.level + ' <small>exp ' + s.expScore + '</small>') : '<span class="muted">—</span>';
+    const sign = s ? (s.signToday ? '<span class="badge ok">已签</span> <small>连续' + (s.continuity || 0) + '天</small>' : '<span class="badge warn">未签</span>') : '—';
+    const rate = s ? ((s.taskProgress && s.taskProgress.rate) || 0) + '% <small>' + esc((s.taskProgress && s.taskProgress.showRate) || '') + '</small>' : '—';
+    const name = s && s.name ? esc(s.name) : '<span class="muted">—</span>';
+    const ops = [
+      ['status', '状态'], ['sign', '签到'], ['claim', '领奖'], ['daily', '每日任务'],
+      ['online', '在线30分'], ['comment', '评论'], ['post', '发帖'], ['farm', '刷经验']
+    ].map(([act, label]) => `<button class="sm" data-act="${act}" data-phone="${esc(a.phone)}">${label}</button>`).join('');
+    return `<tr>
+      <td><b>${esc(a.phone)}</b><br><small>${esc(a.userId || '')}</small></td>
+      <td>${name}</td><td>${lv}</td><td>${sign}</td><td>${rate}</td>
+      <td><div class="ops">${ops}</div></td></tr>`;
+  }).join('');
+}
+
+async function loadAccounts() {
+  try {
+    const d = await api('api/accounts');
+    accounts = d.accounts || [];
+    renderAccounts();
+    log('账号列表：' + accounts.length + ' 个');
+  } catch (e) { log('加载账号失败：' + e.message, true); }
+}
+
+async function loadStatus(phone) {
+  try {
+    const d = await api('api/accounts/' + encodeURIComponent(phone) + '/status');
+    statusMap[phone] = d.status;
+    renderAccounts();
+    return d.status;
+  } catch (e) { log(phone + ' 状态失败：' + e.message, true); }
+}
+
+async function refreshAllStatus() {
+  for (const a of accounts) await loadStatus(a.phone);
+  log('状态已刷新');
+}
+
+async function post(path, body) {
+  return api(path, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(body || {})});
+}
+
+async function addAccount() {
+  const phone = $('add-phone').value.trim();
+  const password = $('add-pass').value;
+  if (!phone || !password) { log('请填手机号和密码', true); return; }
+  $('btn-add').disabled = true;
+  log('开始登录 ' + phone + '（过验证码中，可能 10~30 秒）…');
+  try {
+    const d = await post('api/accounts', {phone, password});
+    log('登录成功 ' + phone + '：' + JSON.stringify(d.login));
+    $('add-pass').value = '';
+    await loadAccounts(); await loadStatus(phone);
+  } catch (e) { log('登录失败 ' + phone + '：' + e.message, true); }
+  $('btn-add').disabled = false;
+}
+
+async function batchLogin() {
+  const lines = $('batch-text').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const pairs = [];
+  for (const ln of lines) {
+    const m = ln.split(/[,\s，]+/);
+    if (m.length >= 2) pairs.push([m[0], m[1]]);
+  }
+  if (!pairs.length) { log('没有解析到账号（格式：手机号,密码）', true); return; }
+  $('btn-batch').disabled = true;
+  $('batch-progress').innerHTML = '';
+  let ok = 0;
+  for (let i = 0; i < pairs.length; i++) {
+    const [phone, password] = pairs[i];
+    const li = document.createElement('li');
+    li.textContent = phone + '：登录中…';
+    $('batch-progress').appendChild(li);
+    try {
+      await post('api/accounts', {phone, password});
+      li.textContent = phone + '：✅ 登录成功'; ok++;
+      log('批量 ' + (i + 1) + '/' + pairs.length + ' 登录成功 ' + phone);
+    } catch (e) {
+      li.textContent = phone + '：❌ ' + e.message;
+      log('批量登录失败 ' + phone + '：' + e.message, true);
+    }
+  }
+  $('btn-batch').disabled = false;
+  log('批量登录结束：成功 ' + ok + '/' + pairs.length);
+  await loadAccounts();
+}
+
+
+async function forAll(act) {
+  if (!accounts.length) { log('还没有账号', true); return; }
+  log('批量 ' + act + '：' + accounts.length + ' 个账号开始…');
+  for (const a of accounts) {
+    try {
+      const base = 'api/accounts/' + encodeURIComponent(a.phone) + '/';
+      if (act === 'sign') await post(base + 'sign');
+      else if (act === 'claim') await post(base + 'claim');
+      else if (act === 'daily') await post(base + 'daily', {});
+      log(a.phone + ' ' + act + ' ✅');
+    } catch (e) { log(a.phone + ' ' + act + ' ❌ ' + e.message, true); }
+  }
+  await refreshAllStatus();
+  log('批量 ' + act + ' 完成');
+}
+
+async function runAction(act, phone) {
+  const base = 'api/accounts/' + encodeURIComponent(phone) + '/';
+  try {
+    if (act === 'status') return loadStatus(phone);
+    if (act === 'sign')     { log(phone + ' 签到…'); log('签到结果 ' + JSON.stringify((await post(base + 'sign')).result)); }
+    if (act === 'claim')    { log(phone + ' 领奖…'); log('领到 ' + JSON.stringify((await post(base + 'claim')).claimed)); }
+    if (act === 'daily')    { log(phone + ' 每日任务（可能 10~60 秒）…'); log('每日任务 ' + JSON.stringify((await post(base + 'daily', {})).result)); }
+    if (act === 'online')   { log(phone + ' 等在线半小时（最长 30 分钟，保持页面打开）…'); log('在线任务 ' + JSON.stringify((await post(base + 'online', {minutes: 30})).result)); }
+    if (act === 'comment')  { const text = prompt('评论内容', '签到打卡～'); if (text === null) return; log('评论 ' + JSON.stringify((await post(base + 'comment', {text})).result)); }
+    if (act === 'post')     { const text = prompt('发帖内容', '签到打卡，来报个到～'); if (text === null) return; try { log('发帖 ' + JSON.stringify((await post(base + 'post', {text})).result)); } catch (e) { log('发帖失败：' + e.message + (e.kind === 'level_too_low' ? '（等级不足，先刷经验）' : ''), true); } }
+    if (act === 'farm')     { const n = parseInt(prompt('最多评论几条（约 60 秒一条，20 条≈20 分钟）', '20') || '0'); if (!n) return; log(phone + ' 刷经验开始，最多 ' + n + ' 条…'); log('刷经验结果 ' + JSON.stringify((await post(base + 'farm-exp', {max_comments: n})).result)); }
+    await loadStatus(phone);
+  } catch (e) { log(phone + ' ' + act + ' 失败：' + e.message, true); }
+}
+
+$('acc-body').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-act]');
+  if (b) runAction(b.dataset.act, b.dataset.phone);
+});
+
+loadAccounts();
+</script>
+</body>
+</html>

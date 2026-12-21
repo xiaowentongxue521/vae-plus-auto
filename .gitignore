@@ -1,0 +1,18 @@
+# secrets / runtime state
+state.json
+data/
+logs/
+*.log
+
+# reverse engineering artifacts (large, reproducible from apk)
+apk/
+jadx/
+jadx.log
+apktool_res/
+devdump/
+vendor/
+__pycache__/
+*.pyc
+phone-screen.png
+vae-plus-*.png
+vae-found-tasks.png

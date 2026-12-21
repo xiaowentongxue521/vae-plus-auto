@@ -1,0 +1,14 @@
+[Unit]
+Description=SSH tunnel UCloud -> Aliyun vaeplus 127.0.0.1:18500
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+Environment=HOME=/home/ubuntu
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:18500:127.0.0.1:18500 aliyun
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

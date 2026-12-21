@@ -1,0 +1,17 @@
+[Unit]
+Description=Vae+ automation admin (vaeplus, 127.0.0.1:18500)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/vaeplus
+Environment=PYTHONUNBUFFERED=1
+Environment=VAE_AUTH_CHECK_URL=https://instantdata.icu/wtrinfo/api/admin/monitor
+ExecStart=/opt/vaeplus/venv/bin/gunicorn --workers 2 --threads 4 --timeout 900 --bind 127.0.0.1:18500 vaeplus.web:create_app()
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
