@@ -1,5 +1,13 @@
 # Vae+ 自动签到 / 自动挂机
 
+> **已上线（2026-12-21）**
+> - 管理页：https://instantdata.icu/vae/ （复用 InstantData 后台的 wf_admin_session 登录）
+> - 入口：UCloud `instantdata.icu` 的 `/vae/*` → SSH 隧道 → 阿里云 47.116.21.90 的 vaeplus（127.0.0.1:18500）
+> - InstantData 管理后台 `/wtrinfo/admin` 侧栏已加「Vae+ 账号」标签（iframe 内嵌 /vae/）
+> - 部署细节/回滚：`deploy/DEPLOY.md`
+> - 源码：https://github.com/xiaowentongxue521/vae-plus-auto （别的代码改动在 wayfair-api 仓库）
+
+
 对象：许嵩官方粉丝 App **Vae+**（`com.taihe.fans` v2.6.8，Android）。
 账号：18789641009（userId `559449`，昵称“酒歌哥”）。
 工作日期：2026-12-21（实测）。

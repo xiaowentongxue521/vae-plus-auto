@@ -55,9 +55,29 @@ sys.path.insert(0, str(VENDOR))
 
 
 def setup_necko():
-    """让 ruyijs 的 Necko 子进程能 import vendor 里的 ruyijs_necko。"""
+    """让 ruyijs 的 Necko 子进程能 import ruyijs_necko。
+
+    - Linux: wheel 自带 _runtime/vendor/necko-derived/python/bin/python3（其中才有 ruyijs_necko），
+      直接把 RUYIJS_NECKO_PYTHON 指到它（Ubuntu 26.04 实测必须，否则 No module named ruyijs_necko）
+    - macOS: 用下面的 wrapper 去掉 -I/-B + PYTHONPATH 指到 vendor（pip --target 装的）
+    """
     os.environ["PYTHONPATH"] = str(VENDOR) + (
         os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")
+
+    if sys.platform.startswith("linux"):
+        try:
+            import importlib.util
+            spec = importlib.util.find_spec("ruyijs")
+            if spec and spec.origin:
+                base = Path(spec.origin).parent
+                d = base / "_runtime" / "vendor" / "necko-derived" / "python" / "bin"
+                cands = [c for c in sorted(d.glob("python3*"))
+                         if c.is_file() and not c.name.endswith("._pth")]
+                if cands:
+                    os.environ["RUYIJS_NECKO_PYTHON"] = str(cands[0])
+                    return
+        except Exception:
+            pass
 
     body = (
         "#!/bin/bash\n"
